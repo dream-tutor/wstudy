@@ -1822,10 +1822,25 @@ const SCHOOL_RENAMED = {
   // 2026-11-06 루원시티점 '신형중'은 신현중(나이스 E10|7361094) 오타 — 본사 원자료부터 오타, 나이스에 '신형'이 든 학교 없음
   // 2026-11-11 서해구 이전 뒤로는 옛 신형중 안내가 incheon/seohae 의 신현중으로 바로 간다(키는 옛 안내 자리라 seogu 그대로 — 아래 nowDir)
   'incheon/seogu': { 신형중: '신현중' },
+  // 2026-11-27 코칭센터_데이터_261127: 야탑점 '여수초'는 같은 학교의 정식 이름 성남여수초(나이스 J10|7551261 성남여수초등학교)로 — 시트 표기, 사장님 11-27 "성남여수초로 바꿈"
+  'gyeonggi/seongnam': { 여수초: '성남여수초' },
+  // 2026-11-27 별내점 목록에서 '퇴계원고'가 빠져 같은 학교의 '퇴계원고등학교'(퇴계원점 목록) 페이지만 남는다 — 두 벌이던 이름(2026-11-10 점검 wstudy-A-2)이 하나로
+  'gyeonggi/namyangju': { 퇴계원고: '퇴계원고등학교' },
 };
 // 학교 아래 시즌 페이지(/final-exam/·/next-grade/, 2026-10-16 생김)까지 공개된 뒤 이름을 고친 학교 — 옛 이름 시즌 주소도 같은 안내를 둔다.
-// 09-29 세 곳은 시즌 페이지가 생기기 전에 고쳐 옛 시즌 주소가 없다(공개된 적 없는 주소에 안내를 새로 만들지 않는다).
-const SCHOOL_RENAMED_SEASON = ['incheon/seogu/신형중'];
+// 값은 공개됐던 시즌 주소만 적는다(초등은 기말 페이지가 없다). 09-29 세 곳은 시즌 페이지가 생기기 전에 고쳐 옛 시즌 주소가 없다(공개된 적 없는 주소에 안내를 새로 만들지 않는다).
+const SCHOOL_RENAMED_SEASON = {
+  'incheon/seogu/신형중': ['final-exam', 'next-grade'],
+  'gyeonggi/seongnam/여수초': ['next-grade'],
+  'gyeonggi/namyangju/퇴계원고': ['final-exam', 'next-grade'],
+};
+// 지점 목록에서 빠져 어느 지점에도 없게 된 학교 — 학교 페이지가 더 만들어지지 않는다. 공개됐던 학교·시즌 주소는 그 학교를 적었던 지점 페이지로 보내는 noindex 안내(사이트맵 밖).
+// 2026-11-27 코칭센터_데이터_261127(사장님 "학교 목록은 시트대로"): 별내점 화접초·한삼중·청학고·한삼고, 야탑점 야탑초. 값은 공개됐던 시즌 주소.
+// 다른 지점 목록에 그 학교가 다시 들어와 페이지가 만들어지면 덮어쓰지 않는다(빌드 로그 '건너뜀').
+const SCHOOL_DROPPED = [
+  { dir: 'gyeonggi/namyangju', to: 'gyeonggi/namyangju/byeolnae', schools: { 화접초: ['next-grade'], 한삼중: ['final-exam', 'next-grade'], 청학고: ['final-exam', 'next-grade'], 한삼고: ['final-exam', 'next-grade'] } },
+  { dir: 'gyeonggi/seongnam', to: 'gyeonggi/seongnam/yatab', schools: { 야탑초: ['next-grade'] } },
+];
 // 과목 중단으로 지운 동+과목 페이지 20쪽 (git 8a7a20c·f10de7f). 404 대신 지점 페이지로 옮긴다 (2026-09-17 점검 code#15).
 const SUBJECT_MOVED = [
   'chungbuk/cheongju/gaesin/science', 'gyeonggi/ansan/gojan/korean', 'gyeonggi/gimpo/janggi/korean', 'gyeonggi/gimpo/janggi/science',
@@ -1837,6 +1852,9 @@ const SUBJECT_MOVED = [
   'seoul/mapo/mapo/science',
   // 2026-10-27 회사 시트 반영으로 과목이 빠진 곳 — 서신점 과학, 개신점 국어 (지점 페이지로)
   'jeonbuk/jeonju/seosin/science', 'chungbuk/cheongju/gaesin/korean',
+  // 2026-11-27 코칭센터_데이터_261127 반영으로 과목이 빠진 곳 — 루원시티점 국어, 염창점 국어 (지점 페이지로)
+  //   위 목록의 이충점 국어는 같은 날 다시 열려 페이지가 만들어지므로 그 안내는 건너뛴다(빌드 로그 '건너뜀' — 국어를 다시 닫으면 저절로 안내로 돌아간다)
+  'incheon/seohae/luwonsiti/korean', 'seoul/gangseo/yeomchang/korean',
 ];
 // 주엽 2호점이 주엽점으로 통합되며(2026-08-31) 사라진 지점 주소 4쪽. 손으로 두었던 스텁을 빌드가 같은 내용으로 만든다 (2026-09-30 점검 W5). 사이트맵에는 넣지 않는다.
 // 과목 주소는 새 지점에 같은 과목 페이지가 있으면 그쪽으로, 없으면(주엽점은 과학 미개설) 지점 페이지로 보낸다.
@@ -1896,13 +1914,21 @@ function buildMovedPages() {
       const target = built.has(nowRel) ? `${DOMAIN}/${nowDir}/school/${encodeURIComponent(now)}/` : `${DOMAIN}/${nowDir}/`;
       movedStub(`${dir}/school/${old}/index.html`, target);
       MOVED_LOG.school++;
-      if (!SCHOOL_RENAMED_SEASON.includes(`${dir}/${old}`)) continue;
-      for (const sub of ['final-exam', 'next-grade']) {
+      for (const sub of SCHOOL_RENAMED_SEASON[`${dir}/${old}`] || []) {
         // 새 이름 학교에 같은 시즌 페이지가 있으면 그쪽, 없으면(초등은 기말 없음) 새 이름 학교 페이지로
         const subRel = `${nowRel}${sub}/`;
         movedStub(`${dir}/school/${old}/${sub}/index.html`, built.has(subRel) ? `${DOMAIN}/${nowDir}/school/${encodeURIComponent(now)}/${sub}/` : target);
         MOVED_LOG.school++;
       }
+    }
+  }
+  for (const { dir, to, schools: dropped } of SCHOOL_DROPPED) {
+    const toUrl = built.has(`${to}/`) ? `${DOMAIN}/${to}/` : `${DOMAIN}/${dir}/`; // 지점 페이지가 없어졌으면 시군구 페이지로
+    for (const [n, subs] of Object.entries(dropped)) {
+      if (built.has(`${dir}/school/${n}/`)) { MOVED_LOG.skipped.push(`${dir}/school/${n}`); continue; } // 다른 지점 목록에 다시 들어와 페이지가 만들어졌으면 덮어쓰지 않는다
+      movedStub(`${dir}/school/${n}/index.html`, toUrl);
+      MOVED_LOG.school++;
+      for (const sub of subs) { movedStub(`${dir}/school/${n}/${sub}/index.html`, toUrl); MOVED_LOG.school++; }
     }
   }
   for (const rel of SUBJECT_MOVED) {
