@@ -1529,6 +1529,13 @@ ${ctaBand(null, 1)}</div>`;
 //   같은 날 사장님 "체크표시 말고 버튼식으로·국영수사과(기타 없음)": 체크박스 네모는 CSS 로 숨기고 라벨 전체가 버튼(t.js 가 name="과목" 체크박스를 읽어 초안에 싣으므로 input 마크업은 유지), 순서 국어·영어·수학·사회·과학. 라벨 글자 앞 공백 없음(숨긴 뒤 글자가 가운데 오게).
 // 2026-11-25 사장님 "폼도 바꿔주고": 지점이 정해지면 그 지점이 열지 않는 학년·과목을 끈다(wstudycoaching 상담 창과 같은 방식 — 인라인 스크립트 updateSubjects).
 //   지점을 고르면 학년 칸 아래 안내 한 줄(#fBrNote)이 보인다. 칸 id·name·보내는 키·값은 그대로.
+// 2026-11-27: 같은 시·군·구에서 상표 꼬리 '(W+)'·'(글로리드)'를 뗀 이름이 같은 지점은 한 묶음 — 폼이 켜는 학년·과목은 묶음의 합집합(보내는 지점 이름은 고른 그대로).
+const brandStem = (n) => String(n).replace(/\((?:W\+|글로리드)\)$/, '');
+function formOpen(b, peers) {
+  const grp = peers.filter((x) => brandStem(x.name) === brandStem(b.name));
+  const subs = grp.length > 1 ? [...new Set(grp.flatMap((x) => x.subjects || []))] : b.subjects;
+  return { s: subs, g: Object.fromEntries((subs || []).map((sj) => [sj, GRADE_SEQ.reduce((m, x, i) => (grp.some((y) => opensAt(y, sj, [x])) ? m | (1 << i) : m), 0)])) };
+}
 function buildInquiry() {
   const body = `<div class="wrap">
 ${crumb(1, [{ name: '상담 신청' }])}
@@ -1593,7 +1600,7 @@ ${crumb(1, [{ name: '상담 신청' }])}
 <script>
 (function(){
   if(new URLSearchParams(location.search).get('embed')==='1'){document.documentElement.classList.add('embed');}
-  var DATA=${JSON.stringify(Object.fromEntries(Object.values(regions).map((r) => [r.name, Object.fromEntries(Object.values(r.districts).map((d) => [d.name, d.branches.map((b) => ({ n: b.name, d: b.dong, s: b.subjects, g: Object.fromEntries((b.subjects || []).map((sj) => [sj, GRADE_SEQ.reduce((m, x, i) => (opensAt(b, sj, [x]) ? m | (1 << i) : m), 0)])) }))]))])))};
+  var DATA=${JSON.stringify(Object.fromEntries(Object.values(regions).map((r) => [r.name, Object.fromEntries(Object.values(r.districts).map((d) => [d.name, d.branches.map((b) => ({ n: b.name, d: b.dong, ...formOpen(b, d.branches) }))]))])))};
   var sido=document.getElementById('fSido'),gu=document.getElementById('fGu'),sel=document.getElementById('fBranch');
   function fill(s,items,ph){s.innerHTML='<option value=\"\">'+ph+'</option>'+items.join('');s.disabled=false;}
   sido.addEventListener('change',function(){
