@@ -1536,10 +1536,16 @@ function formOpen(b, peers) {
   const subs = grp.length > 1 ? [...new Set(grp.flatMap((x) => x.subjects || []))] : b.subjects;
   return { s: subs, g: Object.fromEntries((subs || []).map((sj) => [sj, GRADE_SEQ.reduce((m, x, i) => (grp.some((y) => opensAt(y, sj, [x])) ? m | (1 << i) : m), 0)])) };
 }
-function buildInquiry() {
+// ask = 문의 남기기(/ask/, 2026-12-03 사장님 — 전화를 못 받았을 때 문자로 보내는 주소). 폼·스크립트는 /inquiry/ 와 한 글자도 같고,
+//   다른 것은 폼 위(브레드크럼 대신 두 줄)와 머리(noindex,follow·설명문·고정 날짜), 이 쪽에만 넣는 <style>·클릭 가로채기·푸터 전화 링크 빼기뿐이다.
+//   ask 가 없으면 /inquiry/ 는 예전과 같은 글자(crumb 도 예전처럼 /inquiry/ 쪽에서만 부른다).
+function buildInquiry(ask = false) {
+  const top = ask
+    ? `<div class="page-head"><h1>전화를 받지 못해 죄송합니다</h1><div class="sub">여기에 남겨 주시면 확인하는 대로 연락드리겠습니다.</div></div>`
+    : `${crumb(1, [{ name: '상담 신청' }])}
+<div class="page-head"><h1>상담 신청</h1><div class="sub">상담은 예약제로 진행됩니다. 아래 내용을 남겨 주시면 해당 지점에서 시간을 잡아 연락드립니다. 전화가 편하시면 <a href="tel:${TEL}" style="color:var(--brick);font-weight:700">전화 상담</a>을 눌러 주세요.</div></div>`;
   const body = `<div class="wrap">
-${crumb(1, [{ name: '상담 신청' }])}
-<div class="page-head"><h1>상담 신청</h1><div class="sub">상담은 예약제로 진행됩니다. 아래 내용을 남겨 주시면 해당 지점에서 시간을 잡아 연락드립니다. 전화가 편하시면 <a href="tel:${TEL}" style="color:var(--brick);font-weight:700">전화 상담</a>을 눌러 주세요.</div></div>
+${top}
 <div class="form-card">
 <form id="f" method="post" onsubmit="return false">
 <label for="fSido">상담받을 지점 <span class="hint">(선택 — 모르시면 비워 두셔도 됩니다)</span></label>
@@ -1730,6 +1736,23 @@ ${crumb(1, [{ name: '상담 신청' }])}
   });
 })();
 </script>`;
+  if (ask) {
+    // 검색 제외(noindex,follow — 사이트맵에서 뺀다, privacy 와 같은 urls.pop). 날짜는 만든 날로 고정(DATE_FREEZE 와 무관).
+    // 전화를 못 받을 때 보내는 쪽이라 위 띠 '전화 상담'(.topbar a[href^=tel:])·폼 아래 '📞 … 전화 주세요'(.form-note)·'상담 문의|전화 상담' 떠 있는 버튼(.float-cta — 상담 문의만 남으므로 통째로)을 숨기고,
+    // 푸터 글줄의 '전화 상담 · ' 링크는 이 쪽 글에서만 뺀다(가운뎃점이 남지 않게). '상담 신청' 링크는 팝업 대신 이 쪽 폼으로(capture 단계라 shell 의 팝업 가로채기보다 먼저 받는다).
+    const toForm = `\n<script>
+document.addEventListener('click',function(e){var a=e.target.closest('a[href*="inquiry"]'),pf=document.getElementById('f');if(!a||!pf)return;e.preventDefault();e.stopPropagation();var card=pf.closest('.form-card')||pf;window.scrollTo({top:Math.max(0,card.getBoundingClientRect().top+(window.pageYOffset||0)-80),behavior:'smooth'});if(pf.style.display!=='none'){var fi=pf.querySelector('input,select,textarea');if(fi){try{fi.focus({preventScroll:true});}catch(x){}}}},true);
+</script>`;
+    const html = shell({
+      title: `문의 남기기 | ${BRAND}`,
+      desc: '전화를 받지 못해 죄송합니다. 여기에 남겨 주시면 확인하는 대로 연락드리겠습니다.',
+      canonical: `${DOMAIN}/ask/`, body: body + toForm, depth: 1, robots: 'noindex,follow', fixedDate: '2026-12-03',
+    }).replace('</head>', '<style>.topbar a[href^="tel:"],.float-cta,.form-note{display:none!important}</style>\n</head>')
+      .replace(`<a href="tel:${TEL}">전화 상담</a> · `, '');
+    write('ask/index.html', html);
+    urls.pop(); // noindex 페이지라 사이트맵에서 뺀다
+    return;
+  }
   write('inquiry/index.html', shell({
     title: `상담 신청 | ${BRAND}`,
     desc: `${BRAND} 상담 신청. 학생의 학교·학년·희망 과목을 남겨 주시면 지점에서 연락드립니다.`,
@@ -2112,6 +2135,7 @@ ${ctaBand(null, 1)}</div>
 // ── 실행 ──
 buildHome();
 buildInquiry();
+buildInquiry(true); // 문의 남기기 /ask/ (2026-12-03)
 buildPrivacy();
 buildGuideIndex();
 for (const g of GUIDES) buildGuide(g);
