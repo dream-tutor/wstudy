@@ -597,7 +597,7 @@ const CLASS_ILLUST = ['illust/c05.jpg', 'illust/c10.jpg', 'illust/c12.jpg', 'ill
 const CLASS_ILLUST_ALT = {
   'illust/c03.jpg': '문이 열린 학습실 입구와 책장, 칸막이 책상에서 공부하는 학생들 일러스트',
   'illust/c05.jpg': '초록 칸막이를 세운 개별 좌석과 선생님 책상 일러스트',
-  'illust/c10.jpg': '와와 로고와 게시판이 있는 학원 복도 일러스트',
+  'illust/c10.jpg': '게시판이 있는 학원 복도 일러스트',
   'illust/c12.jpg': '세계지도가 걸린 벽과 칸막이 개별 좌석 일러스트',
   'illust/c13.jpg': '화이트보드와 창가 개별 좌석이 있는 교실 일러스트',
   'illust/c15.jpg': '칸막이 책상에서 각자 공부하는 학생들 일러스트',
